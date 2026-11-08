@@ -24,6 +24,7 @@ describe("PUZZLES data", () => {
       expect(puzzle.id).toBeTruthy();
       expect(puzzle.title).toBeTruthy();
       expect(puzzle.objective).toBeTruthy();
+      expect(puzzle.intro).toBeTruthy();
       expect(puzzle.gridRows).toBeGreaterThan(0);
       expect(puzzle.gridCols).toBeGreaterThan(0);
       expect(puzzle.playerSide).toBeOneOf([1, 2]);

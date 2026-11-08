@@ -1,4 +1,4 @@
-// Verification tests for P3–P6 puzzle designs.
+// Verification tests for P3–P5 puzzle designs.
 // Run with: npx vitest run tests/p3456.verify.test.ts
 //
 // Design tool — never fails CI (only asserts results.length > 0).
@@ -45,7 +45,7 @@ describe("Zone layout", () => {
     expect(true).toBe(true);
   });
 
-  it("L zones (P5/P6)", () => {
+  it("L zones (P5/P7)", () => {
     const z = zonesL;
     console.log(`\nL zones (50×30, ez=3):`);
     console.log(`  P1 zone: cols ${z.goalZoneLeftEnd}–${z.leftEnd - 1}`);
@@ -254,50 +254,6 @@ describe("P5 verification — glider approaching L zone", () => {
       eng.stampCells(r, c, gliderUpMirrored.cells);
       const { p2 } = runScore(eng, 120);
       console.log(`  Mirrored GliderUp at (${r}, ${c}): P2=${p2}`);
-    }
-    expect(true).toBe(true);
-  });
-});
-
-// ──────────────────────────────────────────────────────────────────────────────
-// P6 — "Hit the L" (offense, L-form)
-// P1 places 1 card, simulates 120 gens, scores ≥1 via L zone.
-// LWSS moves right, should score via the right L or main column.
-// ──────────────────────────────────────────────────────────────────────────────
-describe("P6 verification — scoring with L zones", () => {
-  const lwss = PATTERNS[0]!;
-  const mwss = PATTERNS[1]!;
-  const gliderDown = PATTERNS[8]!;
-
-  it("LWSS scores in L-zone config in 120 gens", () => {
-    console.log("\n=== P6: LWSS in L-zones ===");
-    for (const [r, c] of [[0, 5], [2, 5], [13, 5], [27, 5]] as [number, number][]) {
-      const eng = new Engine(ROWS, COLS, zonesL, 9999);
-      eng.stampCells(r, c, lwss.cells);
-      const { p1 } = runScore(eng, 120);
-      console.log(`  LWSS at (${r}, ${c}): P1 scored ${p1}`);
-    }
-    expect(true).toBe(true);
-  });
-
-  it("MWSS scores in L-zone config in 120 gens", () => {
-    console.log("\n=== P6: MWSS in L-zones ===");
-    for (const [r, c] of [[0, 5], [5, 5], [13, 5], [25, 5]] as [number, number][]) {
-      const eng = new Engine(ROWS, COLS, zonesL, 9999);
-      eng.stampCells(r, c, mwss.cells);
-      const { p1 } = runScore(eng, 120);
-      console.log(`  MWSS at (${r}, ${c}): P1 scored ${p1}`);
-    }
-    expect(true).toBe(true);
-  });
-
-  it("GliderDown does NOT score in 120 gens (L-zones)", () => {
-    console.log("\n=== P6: GliderDown from P1 zone (L-zones) ===");
-    for (const [r, c] of [[0, 5], [3, 14], [10, 8]] as [number, number][]) {
-      const eng = new Engine(ROWS, COLS, zonesL, 9999);
-      eng.stampCells(r, c, gliderDown.cells);
-      const { p1 } = runScore(eng, 120);
-      console.log(`  GliderDown at (${r}, ${c}): P1 scored ${p1}`);
     }
     expect(true).toBe(true);
   });
