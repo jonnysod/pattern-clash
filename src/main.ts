@@ -233,7 +233,12 @@ function startPuzzle(puzzle: PuzzleDefinition): void {
   }
 
   showPuzzleScoreLine(puzzle);
-  puzzleRunner.start(puzzle);
+  // The board is laid out behind the intro; nothing runs until Start.
+  puzzleRunner.show(puzzle);
+  dom.puzzleIntroTitle.textContent = puzzle.title;
+  dom.puzzleIntroText.textContent = puzzle.intro;
+  dom.puzzleIntroObjective.textContent = `Goal: ${puzzle.objective}`;
+  dom.puzzleIntroOverlay.style.display = "flex";
   logInfo(`[Puzzle] started: ${puzzle.id}`);
 }
 //#endregion
@@ -433,11 +438,18 @@ dom.puzzleRetryBtn.addEventListener("click", () => {
 // so a running puzzle can be left without finishing it.
 function exitPuzzle(): void {
   puzzleRunner?.stop();
+  dom.puzzleIntroOverlay.style.display = "none";
   dom.puzzleScreen.style.display = "none";
   showPuzzleSelect();
 }
 dom.puzzleBackBtn.addEventListener("click", exitPuzzle);
 dom.puzzleExitBtn.addEventListener("click", exitPuzzle);
+dom.puzzleIntroBackBtn.addEventListener("click", exitPuzzle);
+dom.puzzleIntroStartBtn.addEventListener("click", () => {
+  if (!currentPuzzle || !puzzleRunner) return;
+  dom.puzzleIntroOverlay.style.display = "none";
+  puzzleRunner.start(currentPuzzle);
+});
 //#endregion
 
 logInfo("[Game] Pattern Clash ready");

@@ -238,10 +238,20 @@ export class PuzzleRunner {
   }
 
   start(puzzle: PuzzleDefinition): void {
+    this.show(puzzle);
+    this.runNextTimelineEntry();
+    this.wireCanvasEvents();
+  }
+
+  // Lays out the puzzle's starting board without running anything — what
+  // sits behind the intro overlay until the player presses Start.
+  show(puzzle: PuzzleDefinition): void {
     // Retry re-enters start() without a preceding stop() — cancel any timers
     // (sim tick + holds) left over from the aborted run so they can't fire
     // into the fresh timeline.
     this.clearPendingTimers();
+    this.unwireCanvasEvents();
+    this.state = "idle";
     this.puzzle = puzzle;
     this.dom.objective.textContent = puzzle.objective;
     this.dom.hint.textContent = puzzle.hint ?? "";
@@ -250,8 +260,6 @@ export class PuzzleRunner {
     this.dom.doneBtn.style.display = "none";
 
     this.buildEngine(puzzle);
-    this.runNextTimelineEntry();
-    this.wireCanvasEvents();
   }
 
   stop(): void {

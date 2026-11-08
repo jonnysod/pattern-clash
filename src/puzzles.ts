@@ -31,7 +31,7 @@ export const PUZZLE_ZONE_CONFIG = {
   lShapes: "none" as const,
 };
 
-// L-shaped score zones for P5/P6 — mirrors the main game layout.
+// L-shaped score zones for P5/P7 — mirrors the main game layout.
 // scoreColumnRight=47, top L arm: row 2, cols 36–47; bottom L arm: row 27, cols 36–47.
 // scoreColumnLeft=2, top L arm: row 2, cols 2–14;  bottom L arm: row 27, cols 2–14.
 export const PUZZLE_ZONE_CONFIG_L = {
@@ -48,6 +48,8 @@ const P1: PuzzleDefinition = {
   id: "stop-the-mwss",
   title: "Stop the Spaceship",
   objective: "Stop the spaceship before it reaches your goal zone.",
+  intro:
+    "Every cell lives or dies by its neighbours. Some patterns never change (the Block), some pulse in place (the Blinker), and some travel across the board — spaceships. When a spaceship runs into something, the collision changes both.",
   hint: "A stable pattern in its path stops it.",
   gridRows: PUZZLE_ROWS,
   gridCols: PUZZLE_COLS,
@@ -95,7 +97,9 @@ const P2: PuzzleDefinition = {
   id: "stop-scoring-spaceship",
   title: "Limit the Damage",
   objective: "The spaceship has already crashed. Limit the damage: the opponent may score at most 100.",
-  hint: "The spaceship will crash into your wall and create debris that keeps scoring. Intervene in the debris field, not at the ship itself.",
+  intro:
+    "A spaceship that hits the edge doesn't just disappear — it breaks into pieces, and those pieces can keep scoring for a long time. In a real match, they are often the biggest source of points.",
+  hint: "The spaceship will crash into your wall and break into pieces that keep scoring. Go after the pieces, not the ship itself.",
   gridRows: PUZZLE_ROWS,
   gridCols: PUZZLE_COLS,
   playerSide: 1,
@@ -141,6 +145,8 @@ const P3: PuzzleDefinition = {
   id: "send-a-spaceship",
   title: "Send a Spaceship",
   objective: "Score at least 1 point. You may place 1 card.",
+  intro:
+    "Now you attack. Your patterns face the opponent's side, and only cells that reach their score line count. A pattern that stays where it is never gets there.",
   hint: "Not every pattern moves. And not every moving pattern goes the right way.",
   gridRows: PUZZLE_ROWS,
   gridCols: PUZZLE_COLS,
@@ -181,6 +187,8 @@ const P4: PuzzleDefinition = {
   id: "launch-the-fleet",
   title: "Launch the Fleet",
   objective: "Score at least 25 points. You may place up to 3 cards.",
+  intro:
+    "Several cards can work together. But ships flying too close to each other collide and destroy each other — give them room.",
   hint: "Multiple attacks add up — but only the right patterns actually move forward.",
   gridRows: PUZZLE_ROWS,
   gridCols: PUZZLE_COLS,
@@ -220,6 +228,8 @@ const P5: PuzzleDefinition = {
   title: "Stop the Glider",
   zoneConfig: "l-shapes" as const,
   objective: "A diagonal glider is approaching your goal zone. Stop it before it scores.",
+  intro:
+    "Gliders travel diagonally: one row up or down for every column forward. They cross the board half as fast as spaceships, but their path is harder to read.",
   hint: "A glider is fragile. A well-placed obstacle ends its trip.",
   gridRows: PUZZLE_ROWS,
   gridCols: PUZZLE_COLS,
@@ -250,50 +260,14 @@ const P5: PuzzleDefinition = {
 };
 
 // ---------------------------------------------------------------------------
-// P6 — Hit the L-Shape (offensive, L-zones)
-// Empty board with L-shaped score zones. Player places 1 diagonal glider.
-//
-// Verified (L-zones, 120 gens):
-//   GliderDown from (rows 0–9, cols 8–16): P1 = 2–8 (hits bottom L arm).
-//   GliderUp from (rows 18–27, cols 8–16): P1 = 2–8 (hits top L arm).
-//   Both from (any row, cols 3–7): P1 = 0 (misses the L arms).
-//   Block / Blinker: P1 = 0.
-//
-// The L arms extend inward to col 36 — diagonal patterns can reach them from
-// the right part of P1 zone (cols 8–16). Placing too far left (cols 3–7) misses.
-// ---------------------------------------------------------------------------
-const P6: PuzzleDefinition = {
-  id: "hit-the-l",
-  title: "Hit the L-Shape",
-  zoneConfig: "l-shapes" as const,
-  objective: "Score by hitting the L-shaped score zone. You may place 1 card.",
-  hint: "The L-shaped zone extends inward. A diagonal pattern aimed correctly can reach it.",
-  gridRows: PUZZLE_ROWS,
-  gridCols: PUZZLE_COLS,
-  playerSide: 1,
-
-  initialPlacements: [],
-
-  timeline: [
-    {
-      kind: "place",
-      pool: [GLIDER_DOWN_INDEX, GLIDER_UP_INDEX, BLOCK_INDEX, BLINKER_INDEX],
-      maxCards: 1,
-    },
-    { kind: "simulate", generations: 120 },
-  ],
-
-  criteria: { minOwnScore: 1 },
-
-  placementRegion: { x: 3, y: 0, w: 14, h: PUZZLE_ROWS, color: "" },
-};
-
-// ---------------------------------------------------------------------------
-// P7 — Score Through the L (offensive, L-zones, volume scoring)
+// P7 — Hit the L-Shape (offensive, L-zones, volume scoring)
 // Empty board with L-shaped score zones. Player chooses one pattern.
+// Id kept from its earlier title "Score Through the L" so best scores
+// survive; it absorbed the former glider-only P6 (id "hit-the-l").
 //
 // Lesson: a wide spaceship sweeping along the L arm hits many score cells
-// in sequence — volume beats precision. Contrast with P6 (single glider hit).
+// in sequence — volume beats precision. Deliberately unexplained (no hint):
+// trying the glider first and then a ship is the discovery.
 //
 // Verified (L-zones, 100 gens, col 5):
 //   MWSS rows 22/23/24: P1=70/73/89 — pass threshold 70.
@@ -306,9 +280,10 @@ const P6: PuzzleDefinition = {
 // ---------------------------------------------------------------------------
 const P7: PuzzleDefinition = {
   id: "score-through-the-l",
-  title: "Score Through the L",
+  title: "Hit the L-Shape",
   objective: "Score at least 70 points. You may place 1 card.",
-  hint: "A wide pattern travelling through the L hits many score cells in a row.",
+  intro:
+    "In a real match the score line isn't straight: at the top and bottom it bends inward into an L. Every cell that reaches it scores a point — the arms included.",
   gridRows: PUZZLE_ROWS,
   gridCols: PUZZLE_COLS,
   playerSide: 1,
@@ -331,17 +306,16 @@ const P7: PuzzleDefinition = {
 };
 
 // ---------------------------------------------------------------------------
-// P8 — Chain Reaction (offensive, no-L, 2-card, blinker collision mechanic)
+// P8 — Clear the Path (offensive, no-L, 2-card, blinker obstacles)
 // Grid: 60×36.
 //
 // Three Blinkers in P2 zone (col 44, rows 4/16/28) — equally spaced vertically.
-// The blinkers are oscillating obstacles in enemy territory. When hit by a
-// spaceship at the right row, they create a massive chain reaction that floods
-// the score column. Wrong rows produce little or no score.
+// The blinkers are obstacles in enemy territory. Id kept from its earlier
+// title "Chain Reaction" so best scores survive.
 //
-// Lesson: precision + repetition. One well-aimed MWSS almost scores enough
-// (149 — just 1 short of threshold). Two well-aimed MWSSes score 212+.
-// The blinkers reward finding the correct interaction row.
+// Lesson: one ship sacrifices itself on a blinker to clear the lane for the
+// other. The highest scores come from flying between the blinkers instead —
+// deliberately left unexplained (Jonny): that's for the player to find.
 //
 // Verified (col 44, Zeilen 4/16/28, 160 gens):
 //   Solo MWSS row 7:  P1=149 → fails (< 150).
@@ -354,9 +328,11 @@ const P7: PuzzleDefinition = {
 // ---------------------------------------------------------------------------
 const P8: PuzzleDefinition = {
   id: "chain-reaction",
-  title: "Chain Reaction",
+  title: "Clear the Path",
   objective: "Score at least 150 points. You may place up to 2 cards.",
-  hint: "The blinkers in enemy territory react explosively when hit at the right angle. One shot almost scores enough — two should do it.",
+  intro:
+    "Something is blocking your way. A ship that crashes isn't wasted if it clears the path for the next one.",
+  hint: "Your first ship doesn't have to score.",
   gridRows: P8_ROWS,
   gridCols: P8_COLS,
   playerSide: 1,
@@ -391,4 +367,5 @@ const P8: PuzzleDefinition = {
 // ---------------------------------------------------------------------------
 // Exported list — order defines selection screen order (easiest first).
 // ---------------------------------------------------------------------------
-export const PUZZLES: PuzzleDefinition[] = [P1, P2, P3, P4, P5, P6, P7, P8];
+// P6 was folded into P7; the numbering stays so the verify notes still match.
+export const PUZZLES: PuzzleDefinition[] = [P1, P2, P3, P4, P5, P7, P8];

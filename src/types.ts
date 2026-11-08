@@ -116,6 +116,9 @@ export interface PuzzleDefinition {
   id: string;
   title: string;
   objective: string;
+  // What the puzzle teaches about the game — shown before it starts.
+  // Explains the principle, never the solution (that's the hint's job).
+  intro: string;
   hint?: string;
   gridRows: number;
   gridCols: number;
