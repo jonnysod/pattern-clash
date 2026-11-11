@@ -9,7 +9,7 @@ import {
   puzzleBoard,
   puzzleBoardScore,
 } from "../src/leaderboardBoards.js";
-import { PUZZLES } from "../src/puzzles.js";
+import { PUZZLES, isWatchOnly } from "../src/puzzles.js";
 
 // The deployed rules are the only server-side check. Read the patterns out
 // of the actual rules file so client and rules can't drift apart.
@@ -26,9 +26,12 @@ const solvedPattern = rulePattern(rules.puzzleSolved.$puzzle[".read"]);
 const namePattern = rulePattern(rules.leaderboards.$board.$uid.name[".validate"]);
 
 describe("leaderboard boards", () => {
-  it("has one board per bot level and per puzzle, with unique ids", () => {
+  it("has one board per bot level and per solvable puzzle, with unique ids", () => {
     expect(LEADERBOARD_BOARDS.filter((b) => b.group === "bot")).toHaveLength(4);
-    expect(LEADERBOARD_BOARDS.filter((b) => b.group === "puzzle")).toHaveLength(PUZZLES.length);
+    // Watch-only steps have nothing to rank or solve.
+    const solvable = PUZZLES.filter((p) => !isWatchOnly(p));
+    expect(solvable.length).toBeLessThan(PUZZLES.length);
+    expect(LEADERBOARD_BOARDS.filter((b) => b.group === "puzzle")).toHaveLength(solvable.length);
     const ids = LEADERBOARD_BOARDS.map((b) => b.id);
     expect(new Set(ids).size).toBe(ids.length);
   });

@@ -8,7 +8,8 @@ import { Engine } from "../src/engine.js";
 import { Zones } from "../src/zones.js";
 import { PATTERNS } from "../src/patterns.js";
 import { mirrorPatternHorizontal } from "../src/patternUtils.js";
-import { PUZZLES, PUZZLE_ZONE_CONFIG } from "../src/puzzles.js";
+import { PUZZLES, PUZZLE_ZONE_CONFIG, isWatchOnly } from "../src/puzzles.js";
+import type { PuzzleDefinition } from "../src/types.js";
 
 // ---------------------------------------------------------------------------
 // Puzzle data validation
@@ -200,5 +201,54 @@ describe("engine.forceFlushBuckets() — regression for late-hit score loss", ()
     total += flushed.reduce((s, e) => s + e.points, 0);
     // At least the 1 birth at (15, 2) on tick 1 must be accounted for.
     expect(total).toBeGreaterThan(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Watch-only steps (chapter 1)
+// ---------------------------------------------------------------------------
+
+function puzzleById(id: string): PuzzleDefinition {
+  return PUZZLES.find((p) => p.id === id)!;
+}
+
+// Stamp the puzzle's initial placements and run its whole timeline.
+function runWatchPuzzle(puzzle: PuzzleDefinition): { eng: Engine; p1: number; p2: number } {
+  const eng = new Engine(puzzle.gridRows, puzzle.gridCols, zones, 9999);
+  for (const ip of puzzle.initialPlacements) {
+    const base = PATTERNS[ip.patternIndex]!;
+    eng.stampCells(ip.row, ip.col, (ip.mirror ? mirrorPatternHorizontal(base) : base).cells);
+  }
+  const gens = puzzle.timeline.reduce(
+    (sum, e) => sum + (e.kind === "simulate" ? e.generations : 0),
+    0,
+  );
+  return { eng, ...runEngine(eng, gens) };
+}
+
+describe("watch-only steps", () => {
+  it("are exactly the puzzles without a place step, and come first", () => {
+    const watch = PUZZLES.filter(isWatchOnly).map((p) => p.id);
+    expect(watch).toEqual(["game-of-life", "the-board"]);
+    expect(PUZZLES.slice(0, 2).every(isWatchOnly)).toBe(true);
+  });
+
+  it("Game of Life: the patterns never touch and nothing scores", () => {
+    const puzzle = puzzleById("game-of-life");
+    const { eng, p1, p2 } = runWatchPuzzle(puzzle);
+    expect(p1 + p2).toBe(0);
+    // Each pattern run alone, overlaid, must equal the shared run — any
+    // interaction between them would show up as a difference.
+    const solo = puzzle.initialPlacements.map(
+      (ip) => runWatchPuzzle({ ...puzzle, initialPlacements: [ip] }).eng.grid,
+    );
+    const overlay = eng.grid.map((row, r) => row.map((_, c) => solo.some((g) => g[r]![c])));
+    expect(eng.grid).toEqual(overlay);
+  });
+
+  it("The Board: both ships score", () => {
+    const { p1, p2 } = runWatchPuzzle(puzzleById("the-board"));
+    expect(p1).toBeGreaterThan(0);
+    expect(p2).toBeGreaterThan(0);
   });
 });
