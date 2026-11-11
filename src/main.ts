@@ -21,7 +21,7 @@ import { CONFIG } from "./config.js";
 import { logInfo } from "./logger.js";
 import { PuzzleRunner } from "./puzzleRunner.js";
 import type { PuzzleDOMRefs } from "./puzzleRunner.js";
-import { PUZZLES } from "./puzzles.js";
+import { PUZZLES, isWatchOnly } from "./puzzles.js";
 import type { PuzzleDefinition } from "./types.js";
 import { getBestScore, isSolved } from "./puzzleHighscores.js";
 import {
@@ -205,6 +205,10 @@ function showPuzzleScoreLine(puzzle: PuzzleDefinition): void {
   fillPuzzleHighscore(puzzle, getBestScore(puzzle.id), isSolved(puzzle.id), line);
 }
 
+function nextPuzzle(puzzle: PuzzleDefinition): PuzzleDefinition | undefined {
+  return PUZZLES[PUZZLES.indexOf(puzzle) + 1];
+}
+
 function startPuzzle(puzzle: PuzzleDefinition): void {
   currentPuzzle = puzzle;
   dom.puzzleSelectOverlay.style.display = "none";
@@ -220,6 +224,12 @@ function startPuzzle(puzzle: PuzzleDefinition): void {
     };
     puzzleRunner.onResult = (solvedPuzzle, success, p1Score, p2Score) => {
       dom.puzzleResultHighscore.style.display = "none";
+      dom.puzzleNextBtn.style.display = nextPuzzle(solvedPuzzle) ? "inline-block" : "none";
+      // A watch-only step updates its "✓ Done" line, nothing global.
+      if (isWatchOnly(solvedPuzzle)) {
+        showPuzzleScoreLine(solvedPuzzle);
+        return;
+      }
       if (!success) return;
       void recordHighscore(
         puzzleBoard(solvedPuzzle),
@@ -445,6 +455,10 @@ function exitPuzzle(): void {
 dom.puzzleBackBtn.addEventListener("click", exitPuzzle);
 dom.puzzleExitBtn.addEventListener("click", exitPuzzle);
 dom.puzzleIntroBackBtn.addEventListener("click", exitPuzzle);
+dom.puzzleNextBtn.addEventListener("click", () => {
+  const next = currentPuzzle && nextPuzzle(currentPuzzle);
+  if (next) startPuzzle(next);
+});
 dom.puzzleIntroStartBtn.addEventListener("click", () => {
   if (!currentPuzzle || !puzzleRunner) return;
   dom.puzzleIntroOverlay.style.display = "none";

@@ -160,6 +160,7 @@ export function createDOMRefs() {
       "puzzleResultHighscore",
     ),
     puzzleRetryBtn: getElement<HTMLButtonElement>("puzzleRetryBtn"),
+    puzzleNextBtn: getElement<HTMLButtonElement>("puzzleNextBtn"),
     puzzleBackBtn: getElement<HTMLButtonElement>("puzzleBackBtn"),
   };
 }

@@ -39,6 +39,73 @@ export const PUZZLE_ZONE_CONFIG_L = {
   lShapes: "both" as const,
 };
 
+// Watch-only steps (chapter 1): no place step, nothing to solve. They end
+// with "Done" and stay out of the highscores. Derived from the timeline
+// rather than flagged, so a puzzle can't claim one and do the other.
+export function isWatchOnly(puzzle: PuzzleDefinition): boolean {
+  return !puzzle.timeline.some((entry) => entry.kind === "place");
+}
+
+// ---------------------------------------------------------------------------
+// W1 — Game of Life (watch-only, no-L)
+// Four basic behaviours side by side: Block stays, Blinker pulses, Glider
+// up drifts diagonally, LWSS flies straight.
+//
+// Verified (60 gens): all four intact at the end, no collision, no score.
+// The glider ends around rows 11–13 / cols 29–31, four columns clear of the
+// blinker; the LWSS stays in rows 0–5 and ends around col 33.
+// ---------------------------------------------------------------------------
+const W1: PuzzleDefinition = {
+  id: "game-of-life",
+  title: "Game of Life",
+  objective: "Watch how the patterns evolve.",
+  intro:
+    "The board is a grid of cells, alive or dead. Each generation, a live cell with 2 or 3 live neighbours survives, and a dead cell with exactly 3 comes alive — everything else dies. Some patterns stay still, some pulse, some travel.",
+  gridRows: PUZZLE_ROWS,
+  gridCols: PUZZLE_COLS,
+  playerSide: 1,
+
+  initialPlacements: [
+    { patternIndex: LWSS_INDEX, row: 1, col: 3 },
+    { patternIndex: BLOCK_INDEX, row: 10, col: 18 },
+    { patternIndex: BLINKER_INDEX, row: 10, col: 24 },
+    { patternIndex: GLIDER_UP_INDEX, row: 26, col: 14 },
+  ],
+
+  timeline: [{ kind: "simulate", generations: 60 }],
+
+  criteria: {},
+};
+
+// ---------------------------------------------------------------------------
+// W2 — The Board (watch-only, no-L)
+// One MWSS each way on separate rows: yours scores on the right, the
+// opponent's on the left, and the wrecks keep scoring afterwards.
+//
+// Verified (120 gens): both ships first score at gen 85; with the runner's
+// end-of-segment flush it ends 93:93. The 35 gens after impact show the
+// wall pieces scoring on.
+// ---------------------------------------------------------------------------
+const W2: PuzzleDefinition = {
+  id: "the-board",
+  title: "The Board",
+  objective: "Watch both ships reach a score line.",
+  intro:
+    "Your side is on the left, your opponent's on the right; nobody may place in the dark middle. Every cell that reaches the score line on the far edge is a point — for you on their side, for them on yours.",
+  gridRows: PUZZLE_ROWS,
+  gridCols: PUZZLE_COLS,
+  playerSide: 1,
+
+  initialPlacements: [
+    { patternIndex: MWSS_INDEX, row: 5, col: 4 },
+    { patternIndex: MWSS_INDEX, row: 19, col: 40, mirror: true },
+  ],
+
+  timeline: [{ kind: "simulate", generations: 120 }],
+
+  criteria: {},
+};
+
 // ---------------------------------------------------------------------------
 // P1 — Stop the Spaceship (defensive, no-L, binary)
 // Verified: Block anywhere in P1 zone on the MWSS row (cols 3–16, rows 11–12)
@@ -368,4 +435,4 @@ const P8: PuzzleDefinition = {
 // Exported list — order defines selection screen order (easiest first).
 // ---------------------------------------------------------------------------
 // P6 was folded into P7; the numbering stays so the verify notes still match.
-export const PUZZLES: PuzzleDefinition[] = [P1, P2, P3, P4, P5, P7, P8];
+export const PUZZLES: PuzzleDefinition[] = [W1, W2, P1, P2, P3, P4, P5, P7, P8];

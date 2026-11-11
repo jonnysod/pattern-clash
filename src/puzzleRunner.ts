@@ -25,7 +25,7 @@ import { CONFIG } from "./config.js";
 import { logInfo, logWarn } from "./logger.js";
 import { PauseGate, isPauseKey, isStepKey, isBackKey } from "./pauseGate.js";
 import { FrameHistory } from "./frameHistory.js";
-import { PUZZLE_ZONE_CONFIG, PUZZLE_ZONE_CONFIG_L } from "./puzzles.js";
+import { PUZZLE_ZONE_CONFIG, PUZZLE_ZONE_CONFIG_L, isWatchOnly } from "./puzzles.js";
 import { getBestScore, recordScore } from "./puzzleHighscores.js";
 
 // DOM elements the puzzle screen needs.
@@ -845,14 +845,23 @@ export class PuzzleRunner {
 
     if (!this.puzzle) return;
 
-    const display = buildResultDisplay(
-      this.puzzle.id,
-      this.puzzle.criteria,
-      this.p1Score,
-      this.p2Score,
-      getBestScore,
-      recordScore,
-    );
+    const watchOnly = isWatchOnly(this.puzzle);
+    let display: ResultDisplay;
+    if (watchOnly) {
+      // Watching counts as done; recorded locally so the list can tick it off.
+      recordScore(this.puzzle.id, 0, true);
+      display = { title: "Done", scoreText: "", success: true };
+    } else {
+      display = buildResultDisplay(
+        this.puzzle.id,
+        this.puzzle.criteria,
+        this.p1Score,
+        this.p2Score,
+        getBestScore,
+        recordScore,
+      );
+    }
+    this.dom.retryBtn.textContent = watchOnly ? "Watch again" : "Retry";
 
     this.dom.resultTitle.textContent = display.title;
     this.dom.resultTitle.style.color = display.success ? "#00ff88" : "#ff6666";
