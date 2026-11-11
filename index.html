@@ -1064,23 +1064,6 @@
         overflow-y: auto;
       "
     >
-      <button
-        id="puzzleExitBtn"
-        title="Back to the tutorial list"
-        style="
-          position: absolute;
-          top: 16px;
-          left: 16px;
-          padding: 8px 20px;
-          font-size: 14px;
-          background-color: transparent;
-          color: #888;
-          border: none;
-          cursor: pointer;
-        "
-      >
-        ← Tutorial
-      </button>
       <div
         style="
           display: flex;
@@ -1231,6 +1214,39 @@
             "
           >
             Done
+          </button>
+        </div>
+        <!-- Leave or skip at any time, without finishing the puzzle -->
+        <div style="display: flex; gap: 12px; justify-content: center">
+          <button
+            id="puzzleExitBtn"
+            title="Back to the tutorial list"
+            style="
+              padding: 8px 20px;
+              font-size: 14px;
+              background-color: #444;
+              color: white;
+              border: none;
+              border-radius: 5px;
+              cursor: pointer;
+            "
+          >
+            ← Tutorial
+          </button>
+          <button
+            id="puzzleSkipBtn"
+            title="Go to the next puzzle"
+            style="
+              padding: 8px 20px;
+              font-size: 14px;
+              background-color: #444;
+              color: white;
+              border: none;
+              border-radius: 5px;
+              cursor: pointer;
+            "
+          >
+            Next →
           </button>
         </div>
       </div>

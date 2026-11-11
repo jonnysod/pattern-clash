@@ -243,6 +243,7 @@ function startPuzzle(puzzle: PuzzleDefinition): void {
   }
 
   showPuzzleScoreLine(puzzle);
+  dom.puzzleSkipBtn.style.display = nextPuzzle(puzzle) ? "inline-block" : "none";
   // The board is laid out behind the intro; nothing runs until Start.
   puzzleRunner.show(puzzle);
   dom.puzzleIntroTitle.textContent = puzzle.title;
@@ -455,10 +456,13 @@ function exitPuzzle(): void {
 dom.puzzleBackBtn.addEventListener("click", exitPuzzle);
 dom.puzzleExitBtn.addEventListener("click", exitPuzzle);
 dom.puzzleIntroBackBtn.addEventListener("click", exitPuzzle);
-dom.puzzleNextBtn.addEventListener("click", () => {
+// Next on the result overlay, and the same skip below a running puzzle.
+function goToNextPuzzle(): void {
   const next = currentPuzzle && nextPuzzle(currentPuzzle);
   if (next) startPuzzle(next);
-});
+}
+dom.puzzleNextBtn.addEventListener("click", goToNextPuzzle);
+dom.puzzleSkipBtn.addEventListener("click", goToNextPuzzle);
 dom.puzzleIntroStartBtn.addEventListener("click", () => {
   if (!currentPuzzle || !puzzleRunner) return;
   dom.puzzleIntroOverlay.style.display = "none";
