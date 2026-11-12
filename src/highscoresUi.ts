@@ -3,7 +3,7 @@
 
 import type { DOMRefs } from "./domRefs.js";
 import { LEADERBOARD_BOARDS, puzzleBoard } from "./leaderboardBoards.js";
-import { isWatchOnly } from "./puzzles.js";
+import { hasGoal } from "./puzzles.js";
 import type { LeaderboardBoard } from "./leaderboardBoards.js";
 import type { PuzzleDefinition } from "./types.js";
 import type { BoardStanding } from "./leaderboard.js";
@@ -118,8 +118,8 @@ export function fillPuzzleHighscore(
   solvedLocally: boolean,
   el: HTMLElement,
 ): void {
-  // Watch-only steps have no board; only whether you've seen them.
-  if (isWatchOnly(puzzle)) {
+  // Puzzles without a goal have no board; only whether you've done them.
+  if (!hasGoal(puzzle)) {
     renderLine(el, solvedLocally ? [{ text: "✓ Done", own: true }] : []);
     return;
   }

@@ -7,7 +7,7 @@
 
 import { BOT_DIFFICULTIES } from "./botDifficulty.js";
 import type { BotDifficultyLevel } from "./botDifficulty.js";
-import { PUZZLES, isWatchOnly } from "./puzzles.js";
+import { PUZZLES, hasGoal } from "./puzzles.js";
 import type { PuzzleDefinition } from "./types.js";
 
 // "score": ranked entries. "solved": a pass/fail puzzle (target 0) — there
@@ -51,8 +51,8 @@ export function puzzleBoard(puzzle: PuzzleDefinition): LeaderboardBoard {
 
 export const LEADERBOARD_BOARDS: readonly LeaderboardBoard[] = [
   ...BOT_BOARDS,
-  // Watch-only steps have nothing to rank or solve.
-  ...PUZZLES.filter((p) => !isWatchOnly(p)).map(puzzleBoard),
+  // Puzzles without a goal have nothing to rank or solve.
+  ...PUZZLES.filter(hasGoal).map(puzzleBoard),
 ];
 
 // The value a solved puzzle run enters on its board.

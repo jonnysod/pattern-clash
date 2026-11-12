@@ -25,7 +25,7 @@ import { CONFIG } from "./config.js";
 import { logInfo, logWarn } from "./logger.js";
 import { PauseGate, isPauseKey, isStepKey, isBackKey } from "./pauseGate.js";
 import { FrameHistory } from "./frameHistory.js";
-import { PUZZLE_ZONE_CONFIG, PUZZLE_ZONE_CONFIG_L, isWatchOnly } from "./puzzles.js";
+import { PUZZLE_ZONE_CONFIG, PUZZLE_ZONE_CONFIG_L, hasGoal, isWatchOnly } from "./puzzles.js";
 import { getBestScore, recordScore } from "./puzzleHighscores.js";
 
 // DOM elements the puzzle screen needs.
@@ -94,6 +94,12 @@ class PuzzleRenderSource implements RenderSource {
 }
 
 type PuzzleState = "idle" | "simulating" | "placing" | "result";
+
+// The box every puzzle grid is scaled into. The standard 50×30 grid is
+// limited by the width (12 px cells); the height leaves room for the tall
+// blocker comparison.
+const PUZZLE_CANVAS_MAX_W = 600;
+const PUZZLE_CANVAS_MAX_H = 520;
 
 // ---------------------------------------------------------------------------
 // Result overlay text builder — extracted for testability
@@ -309,12 +315,13 @@ export class PuzzleRunner {
       this.engine.stampCells(ip.row, ip.col, pattern.cells);
     }
 
-    // Compute cell size to fit the canvas
-    const maxW = this.dom.canvas.width || 600;
-    const maxH = this.dom.canvas.height || 400;
+    // Fit a fixed box, not the canvas's current size: that is the previous
+    // puzzle's, and a tall grid would otherwise shrink every puzzle after it.
     this.cellSize = Math.max(
       1,
-      Math.floor(Math.min(maxW / puzzle.gridCols, maxH / puzzle.gridRows)),
+      Math.floor(
+        Math.min(PUZZLE_CANVAS_MAX_W / puzzle.gridCols, PUZZLE_CANVAS_MAX_H / puzzle.gridRows),
+      ),
     );
     this.dom.canvas.width = puzzle.gridCols * this.cellSize;
     this.dom.canvas.height = puzzle.gridRows * this.cellSize;
@@ -845,10 +852,10 @@ export class PuzzleRunner {
 
     if (!this.puzzle) return;
 
-    const watchOnly = isWatchOnly(this.puzzle);
     let display: ResultDisplay;
-    if (watchOnly) {
-      // Watching counts as done; recorded locally so the list can tick it off.
+    if (!hasGoal(this.puzzle)) {
+      // Nothing to solve: counts as done, recorded locally so the list can
+      // tick it off.
       recordScore(this.puzzle.id, 0, true);
       display = { title: "Done", scoreText: "", success: true };
     } else {
@@ -861,7 +868,7 @@ export class PuzzleRunner {
         recordScore,
       );
     }
-    this.dom.retryBtn.textContent = watchOnly ? "Watch again" : "Retry";
+    this.dom.retryBtn.textContent = isWatchOnly(this.puzzle) ? "Watch again" : "Retry";
 
     this.dom.resultTitle.textContent = display.title;
     this.dom.resultTitle.style.color = display.success ? "#00ff88" : "#ff6666";

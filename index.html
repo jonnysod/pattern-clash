@@ -1018,9 +1018,15 @@
           border-radius: 10px;
           text-align: center;
           min-width: 350px;
+          max-height: calc(100vh - 120px);
+          display: flex;
+          flex-direction: column;
         "
       >
         <h2 style="margin: 0 0 24px 0; color: #00ff00">Tutorial</h2>
+        <!-- Only the list scrolls; title and Back stay in view. It reaches
+             into the box's side padding so the scrollbar sits on the box's
+             right edge instead of over the buttons. -->
         <div
           id="puzzleList"
           style="
@@ -1028,7 +1034,10 @@
             flex-direction: column;
             align-items: center;
             gap: 10px;
-            margin-bottom: 24px;
+            margin: 0 -60px 24px;
+            padding: 0 60px;
+            min-height: 0;
+            overflow-y: auto;
           "
         ></div>
         <button

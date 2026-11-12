@@ -21,7 +21,7 @@ import { CONFIG } from "./config.js";
 import { logInfo } from "./logger.js";
 import { PuzzleRunner } from "./puzzleRunner.js";
 import type { PuzzleDOMRefs } from "./puzzleRunner.js";
-import { PUZZLES, isWatchOnly } from "./puzzles.js";
+import { PUZZLES, hasGoal } from "./puzzles.js";
 import type { PuzzleDefinition } from "./types.js";
 import { getBestScore, isSolved } from "./puzzleHighscores.js";
 import {
@@ -225,8 +225,8 @@ function startPuzzle(puzzle: PuzzleDefinition): void {
     puzzleRunner.onResult = (solvedPuzzle, success, p1Score, p2Score) => {
       dom.puzzleResultHighscore.style.display = "none";
       dom.puzzleNextBtn.style.display = nextPuzzle(solvedPuzzle) ? "inline-block" : "none";
-      // A watch-only step updates its "✓ Done" line, nothing global.
-      if (isWatchOnly(solvedPuzzle)) {
+      // A puzzle without a goal updates its "✓ Done" line, nothing global.
+      if (!hasGoal(solvedPuzzle)) {
         showPuzzleScoreLine(solvedPuzzle);
         return;
       }

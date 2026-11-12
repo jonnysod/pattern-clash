@@ -9,7 +9,9 @@ import type { PuzzleDefinition } from "./types.js";
 const LWSS_INDEX = 0;
 const MWSS_INDEX = 1;
 const BLOCK_INDEX = 2;
+const BEEHIVE_INDEX = 3;
 const BLINKER_INDEX = 5;
+const BEACON_INDEX = 7;
 const GLIDER_DOWN_INDEX = 8;
 const GLIDER_UP_INDEX = 9;
 
@@ -39,9 +41,16 @@ export const PUZZLE_ZONE_CONFIG_L = {
   lShapes: "both" as const,
 };
 
-// Watch-only steps (chapter 1): no place step, nothing to solve. They end
-// with "Done" and stay out of the highscores. Derived from the timeline
-// rather than flagged, so a puzzle can't claim one and do the other.
+// Puzzles without criteria have nothing to solve: they end with "Done" and
+// stay out of the highscores. Derived from the data rather than flagged,
+// so a puzzle can't claim one and do the other.
+export function hasGoal(puzzle: PuzzleDefinition): boolean {
+  const { maxOpponentScore, minOwnScore } = puzzle.criteria;
+  return maxOpponentScore !== undefined || minOwnScore !== undefined;
+}
+
+// Watch-only steps (chapter 1): no place step at all. Always goal-less;
+// they only differ in offering "Watch again" instead of "Retry".
 export function isWatchOnly(puzzle: PuzzleDefinition): boolean {
   return !puzzle.timeline.some((entry) => entry.kind === "place");
 }
@@ -104,6 +113,57 @@ const W2: PuzzleDefinition = {
   timeline: [{ kind: "simulate", generations: 120 }],
 
   criteria: {},
+};
+
+// ---------------------------------------------------------------------------
+// B1 — Compare the Blockers (defensive, no-L, no goal)
+// Four lanes, one incoming MWSS each; the hand holds one each of Block,
+// Blinker, Beehive and Beacon. Nothing to pass — the lesson is the side by
+// side: in a ship's path almost anything stops it, the difference is the
+// wreckage left in your own zone.
+//
+// Measured (single lane, every position in the ship's path, 120 gens):
+//   stops fully / wreckage left:  Block 75 % / 6 cells, Beacon 79 % / 12,
+//   Blinker 65 % / 20, Beehive 60 % / 17. Boat and Toad sit in between and
+//   add nothing new, hence four lanes rather than six.
+// Lane spacing 16, 100 gens: without blockers the lanes never touch (a lone
+// ship reaches the wall around gen 72). With randomly placed blockers 90 %
+// of runs score the same as the lanes run apart — the rest are misplaced
+// blockers whose wreckage drifts across. 14 rows gave 85 %, 18 gave 95 %
+// at a much taller board.
+// ---------------------------------------------------------------------------
+const BLOCKER_LANE = 16;
+const BLOCKER_ROWS = 4 * BLOCKER_LANE;
+
+const B1: PuzzleDefinition = {
+  id: "compare-the-blockers",
+  title: "Compare the Blockers",
+  objective: "Place one blocker in each lane, then watch what's left behind.",
+  intro:
+    "Almost anything in a ship's path will stop it — if it's in the right spot. What differs is what's left behind: wreckage in your own zone stays there, and your own ships will have to get through it later.",
+  gridRows: BLOCKER_ROWS,
+  gridCols: PUZZLE_COLS,
+  playerSide: 1,
+
+  initialPlacements: [0, 1, 2, 3].map((lane) => ({
+    patternIndex: MWSS_INDEX,
+    row: lane * BLOCKER_LANE + BLOCKER_LANE / 2 - 2,
+    col: 38,
+    mirror: true,
+  })),
+
+  timeline: [
+    {
+      kind: "place",
+      pool: [BLOCK_INDEX, BLINKER_INDEX, BEEHIVE_INDEX, BEACON_INDEX],
+      maxCards: 4,
+    },
+    { kind: "simulate", generations: 100 },
+  ],
+
+  criteria: {},
+
+  placementRegion: { x: 3, y: 0, w: 14, h: BLOCKER_ROWS, color: "" },
 };
 
 // ---------------------------------------------------------------------------
@@ -435,4 +495,4 @@ const P8: PuzzleDefinition = {
 // Exported list — order defines selection screen order (easiest first).
 // ---------------------------------------------------------------------------
 // P6 was folded into P7; the numbering stays so the verify notes still match.
-export const PUZZLES: PuzzleDefinition[] = [W1, W2, P1, P2, P3, P4, P5, P7, P8];
+export const PUZZLES: PuzzleDefinition[] = [W1, W2, B1, P1, P2, P3, P4, P5, P7, P8];
