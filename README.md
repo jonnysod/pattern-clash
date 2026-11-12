@@ -10,21 +10,22 @@ across into the opponent's score zone.
 
 ## How to play
 
+**Goal** — Get more cells into your opponent's score zone than they get into yours. After 6 rounds the higher score wins; draws are possible.
+
 Each round has three phases:
 
-1. **Buy** — Spend your budget on Conway pattern cards (Glider, LWSS, Glider Gun, …). Unspent budget carries over.
-2. **Place** — Players alternate placing cards in their own zone. Opponent's cards stay face-down until played.
-3. **Simulate** — The board evolves and cells reaching the opponent's score zone earn a point.
+1. **Buy** — Spend your budget on pattern cards: 65 in round 1, then +25 each round. Unspent budget carries over. Up to 10 cards, at most 3 of each pattern.
+2. **Place** — Take turns placing cards in your own zone. Every card you bought must be played. Your opponent's cards stay face-down until played.
+3. **Simulate** — The board runs on Conway's rules: 150 generations in round 1, +20 each round. Every cell that reaches the opponent's score zone is a point.
 
-Simulation length grows each round, so late rounds reach deeper into the board.
-Draws are possible.
+All living cells are equal: your pieces and your opponent's interact, and you can score against yourself. Whatever is left on the board stays for the next round.
 
 ## Modes
 
 - **Local** — hotseat on one device
 - **vs Bot** — an opponent that reads threats off the board and simulates its options before placing
 - **Online** — two browsers via a 4-character lobby code
-- **Tutorial** — standalone Conway puzzles with local best scores
+- **Tutorial** — step-by-step puzzles, from watching single patterns to the rules of a full match, with global highscores
 
 ## Tech
 
