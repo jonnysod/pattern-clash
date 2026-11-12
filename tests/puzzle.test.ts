@@ -8,7 +8,7 @@ import { Engine } from "../src/engine.js";
 import { Zones } from "../src/zones.js";
 import { PATTERNS } from "../src/patterns.js";
 import { mirrorPatternHorizontal } from "../src/patternUtils.js";
-import { PUZZLES, PUZZLE_ZONE_CONFIG, isWatchOnly } from "../src/puzzles.js";
+import { PUZZLES, PUZZLE_ZONE_CONFIG, hasGoal, isWatchOnly } from "../src/puzzles.js";
 import type { PuzzleDefinition } from "../src/types.js";
 
 // ---------------------------------------------------------------------------
@@ -214,7 +214,9 @@ function puzzleById(id: string): PuzzleDefinition {
 
 // Stamp the puzzle's initial placements and run its whole timeline.
 function runWatchPuzzle(puzzle: PuzzleDefinition): { eng: Engine; p1: number; p2: number } {
-  const eng = new Engine(puzzle.gridRows, puzzle.gridCols, zones, 9999);
+  // Zones sized to this puzzle's grid — the shared `zones` is 50×30.
+  const puzzleZones = new Zones(puzzle.gridCols, puzzle.gridRows, PUZZLE_ZONE_CONFIG);
+  const eng = new Engine(puzzle.gridRows, puzzle.gridCols, puzzleZones, 9999);
   for (const ip of puzzle.initialPlacements) {
     const base = PATTERNS[ip.patternIndex]!;
     eng.stampCells(ip.row, ip.col, (ip.mirror ? mirrorPatternHorizontal(base) : base).cells);
@@ -231,6 +233,10 @@ describe("watch-only steps", () => {
     const watch = PUZZLES.filter(isWatchOnly).map((p) => p.id);
     expect(watch).toEqual(["game-of-life", "the-board"]);
     expect(PUZZLES.slice(0, 2).every(isWatchOnly)).toBe(true);
+  });
+
+  it("never have a goal", () => {
+    expect(PUZZLES.filter(isWatchOnly).some(hasGoal)).toBe(false);
   });
 
   it("Game of Life: the patterns never touch and nothing scores", () => {
@@ -250,5 +256,46 @@ describe("watch-only steps", () => {
     const { p1, p2 } = runWatchPuzzle(puzzleById("the-board"));
     expect(p1).toBeGreaterThan(0);
     expect(p2).toBeGreaterThan(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Compare the Blockers
+// ---------------------------------------------------------------------------
+
+describe("compare-the-blockers", () => {
+  const puzzle = puzzleById("compare-the-blockers");
+
+  it("has no goal, so it stays out of the highscores", () => {
+    expect(hasGoal(puzzle)).toBe(false);
+    expect(isWatchOnly(puzzle)).toBe(false);
+  });
+
+  it("offers four different blockers, one per lane", () => {
+    const place = puzzle.timeline.find((e) => e.kind === "place")!;
+    expect(place.kind === "place" && new Set(place.pool).size).toBe(4);
+    expect(puzzle.initialPlacements).toHaveLength(4);
+  });
+
+  it("without blockers the lanes never touch", () => {
+    const { eng } = runWatchPuzzle(puzzle);
+    const solo = puzzle.initialPlacements.map(
+      (ip) => runWatchPuzzle({ ...puzzle, initialPlacements: [ip] }).eng.grid,
+    );
+    const overlay = eng.grid.map((row, r) => row.map((_, c) => solo.some((g) => g[r]![c])));
+    expect(eng.grid).toEqual(overlay);
+  });
+
+  it("a Block on each ship's row stops every ship", () => {
+    const blocks = puzzle.initialPlacements.map((ip) => ({
+      patternIndex: 2,
+      row: ip.row,
+      col: 10,
+    }));
+    const { p2 } = runWatchPuzzle({
+      ...puzzle,
+      initialPlacements: [...puzzle.initialPlacements, ...blocks],
+    });
+    expect(p2).toBe(0);
   });
 });
