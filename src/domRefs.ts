@@ -125,6 +125,12 @@ export function createDOMRefs() {
     puzzleList: getElement<HTMLDivElement>("puzzleList"),
     puzzleSelectBackBtn: getElement<HTMLButtonElement>("puzzleSelectBackBtn"),
 
+    // Tutorial's last step: the rules
+    rulesOverlay: getElement<HTMLDivElement>("rulesOverlay"),
+    rulesContent: getElement<HTMLDivElement>("rulesContent"),
+    rulesPlayBotBtn: getElement<HTMLButtonElement>("rulesPlayBotBtn"),
+    rulesBackBtn: getElement<HTMLButtonElement>("rulesBackBtn"),
+
     // Puzzle screen
     puzzleScreen: getElement<HTMLDivElement>("puzzleScreen"),
     puzzleExitBtn: getElement<HTMLButtonElement>("puzzleExitBtn"),

@@ -22,6 +22,7 @@ import { logInfo } from "./logger.js";
 import { PuzzleRunner } from "./puzzleRunner.js";
 import type { PuzzleDOMRefs } from "./puzzleRunner.js";
 import { PUZZLES, hasGoal } from "./puzzles.js";
+import { RULES } from "./rules.js";
 import type { PuzzleDefinition } from "./types.js";
 import { getBestScore, isSolved } from "./puzzleHighscores.js";
 import {
@@ -194,6 +195,55 @@ function showPuzzleSelect(): void {
     item.appendChild(indicator);
     dom.puzzleList.appendChild(item);
   }
+
+  // The tutorial ends with the rules and the way into a real match.
+  const rulesBtn = document.createElement("button");
+  rulesBtn.textContent = "Ready for a real match";
+  rulesBtn.style.cssText =
+    "padding: 12px 24px; font-size: 18px; background-color: transparent; " +
+    "color: #00ff00; border: 2px solid #00ff00; border-radius: 5px; cursor: pointer; " +
+    "font-weight: bold; width: 250px; margin-top: 6px;";
+  rulesBtn.addEventListener("click", showRules);
+  dom.puzzleList.appendChild(rulesBtn);
+}
+
+function showRules(): void {
+  dom.puzzleSelectOverlay.style.display = "none";
+  dom.puzzleScreen.style.display = "none";
+  dom.rulesContent.replaceChildren(...renderRules());
+  dom.rulesOverlay.style.display = "flex";
+}
+
+// The same text as the README's "How to play" (see rules.ts).
+function renderRules(): HTMLElement[] {
+  const para = (term: string | null, text: string): HTMLParagraphElement => {
+    const p = document.createElement("p");
+    p.style.margin = "0 0 12px 0";
+    if (term) {
+      const strong = document.createElement("strong");
+      strong.textContent = term;
+      strong.style.color = "#00ff00";
+      p.append(strong, " — ");
+    }
+    p.append(text);
+    return p;
+  };
+  const list = document.createElement("ol");
+  list.style.cssText = "margin: 0 0 12px 0; padding-left: 22px;";
+  for (const phase of RULES.phases) {
+    const li = document.createElement("li");
+    li.style.marginBottom = "6px";
+    const strong = document.createElement("strong");
+    strong.textContent = phase.name;
+    li.append(strong, ` — ${phase.text}`);
+    list.appendChild(li);
+  }
+  return [
+    para("Goal", RULES.goal),
+    para(null, RULES.phasesLead),
+    list,
+    para(null, RULES.closing),
+  ];
 }
 
 // The same line as under the puzzle in the selection list. A fresh element
@@ -224,7 +274,6 @@ function startPuzzle(puzzle: PuzzleDefinition): void {
     };
     puzzleRunner.onResult = (solvedPuzzle, success, p1Score, p2Score) => {
       dom.puzzleResultHighscore.style.display = "none";
-      dom.puzzleNextBtn.style.display = nextPuzzle(solvedPuzzle) ? "inline-block" : "none";
       // A puzzle without a goal updates its "✓ Done" line, nothing global.
       if (!hasGoal(solvedPuzzle)) {
         showPuzzleScoreLine(solvedPuzzle);
@@ -243,7 +292,6 @@ function startPuzzle(puzzle: PuzzleDefinition): void {
   }
 
   showPuzzleScoreLine(puzzle);
-  dom.puzzleSkipBtn.style.display = nextPuzzle(puzzle) ? "inline-block" : "none";
   // The board is laid out behind the intro; nothing runs until Start.
   puzzleRunner.show(puzzle);
   dom.puzzleIntroTitle.textContent = puzzle.title;
@@ -457,12 +505,30 @@ dom.puzzleBackBtn.addEventListener("click", exitPuzzle);
 dom.puzzleExitBtn.addEventListener("click", exitPuzzle);
 dom.puzzleIntroBackBtn.addEventListener("click", exitPuzzle);
 // Next on the result overlay, and the same skip below a running puzzle.
+// After the last puzzle, Next leads to the rules.
 function goToNextPuzzle(): void {
-  const next = currentPuzzle && nextPuzzle(currentPuzzle);
-  if (next) startPuzzle(next);
+  if (!currentPuzzle) return;
+  const next = nextPuzzle(currentPuzzle);
+  if (next) {
+    startPuzzle(next);
+    return;
+  }
+  puzzleRunner?.stop();
+  dom.puzzleResultOverlay.style.display = "none";
+  dom.puzzleIntroOverlay.style.display = "none";
+  showRules();
 }
 dom.puzzleNextBtn.addEventListener("click", goToNextPuzzle);
 dom.puzzleSkipBtn.addEventListener("click", goToNextPuzzle);
+dom.rulesBackBtn.addEventListener("click", () => {
+  dom.rulesOverlay.style.display = "none";
+  showPuzzleSelect();
+});
+dom.rulesPlayBotBtn.addEventListener("click", () => {
+  dom.rulesOverlay.style.display = "none";
+  showLobbySection("lobbyBotDifficulty");
+  dom.startOverlay.style.display = "flex";
+});
 dom.puzzleIntroStartBtn.addEventListener("click", () => {
   if (!currentPuzzle || !puzzleRunner) return;
   dom.puzzleIntroOverlay.style.display = "none";
