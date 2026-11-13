@@ -247,7 +247,9 @@ export class UIController {
       this.dom.winnerOverlay.style.display = "none";
       this.enterFreerun();
     });
-    this.listen(this.dom.restartBtn, "click", () => {
+    // Same way out from the winner overlay and from the board view behind
+    // it — "Show Board" hides the overlay, and with it the restart button.
+    const backToMenu = () => {
       this.stopFreerun();
       this.freerunActive = false;
       this.hidePauseControls();
@@ -255,7 +257,9 @@ export class UIController {
       this.dom.winnerOverlay.style.display = "none";
       this.cleanup();
       if (this.onRestartRequested) this.onRestartRequested();
-    });
+    };
+    this.listen(this.dom.restartBtn, "click", backToMenu);
+    this.listen(this.dom.freerunMenuBtn, "click", backToMenu);
 
     // Canvas mouse tracking for ghost preview + placement click
     this.listen(this.dom.gameCanvas, "mousemove", (e) =>

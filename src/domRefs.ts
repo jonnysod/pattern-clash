@@ -40,6 +40,7 @@ export function createDOMRefs() {
     // Post-game freerun sandbox controls
     freerunBar: getElement<HTMLDivElement>("freerunBar"),
     freerunStatus: getElement<HTMLSpanElement>("freerunStatus"),
+    freerunMenuBtn: getElement<HTMLButtonElement>("freerunMenuBtn"),
 
     // Card hand containers (below canvas, one per player)
     cardHand1: getElement<HTMLDivElement>("cardHand1"),
