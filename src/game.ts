@@ -144,9 +144,15 @@ export class Game {
     return this._phase === "ended";
   }
 
-  // Starter alternates: P1 starts phases 1, 3, 5; P2 starts 2, 4.
+  // Who places first in phase 1. The starter then alternates every phase,
+  // so over 6 phases each player starts exactly three times either way.
+  // Set by main.ts right after reset(): random locally, derived from the
+  // lobby code online (see firstStarterFromGameCode).
+  firstStarter: Player = 1;
+
   getPhaseStarter(): Player {
-    return this.currentPhaseNumber % 2 === 1 ? 1 : 2;
+    const other: Player = this.firstStarter === 1 ? 2 : 1;
+    return this.currentPhaseNumber % 2 === 1 ? this.firstStarter : other;
   }
   //#endregion
 
@@ -172,6 +178,7 @@ export class Game {
     this.handPlayer2 = [];
     this.surrenderedPlayer = null;
     this._nextCardId = 1;
+    this.firstStarter = 1;
   }
   //#endregion
 
@@ -536,4 +543,17 @@ export class Game {
     };
   }
   //#endregion
+}
+
+// Local games: a coin flip per game.
+export function randomFirstStarter(rng: () => number = Math.random): Player {
+  return rng() < 0.5 ? 1 : 2;
+}
+
+// Online both clients must agree on the starter without a protocol change:
+// the lobby code is random and known to both, so its parity is the coin flip.
+export function firstStarterFromGameCode(code: string): Player {
+  let sum = 0;
+  for (let i = 0; i < code.length; i++) sum += code.charCodeAt(i);
+  return sum % 2 === 0 ? 1 : 2;
 }

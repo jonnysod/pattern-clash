@@ -8,7 +8,11 @@
 //     Once both players are connected, the actual online game starts
 //     in Checkpoint 3. For now, we just confirm the connection.
 
-import { Game } from "./game.js";
+import {
+  Game,
+  firstStarterFromGameCode,
+  randomFirstStarter,
+} from "./game.js";
 import { Renderer } from "./rendering.js";
 import { UIController } from "./ui.js";
 import { BotController } from "./botController.js";
@@ -62,6 +66,7 @@ renderer.drawGrid();
 function startLocalGame(): void {
   dom.startOverlay.style.display = "none";
   game.reset();
+  game.firstStarter = randomFirstStarter();
   renderer.drawGrid();
 
   const syncManager = new LocalSyncManager();
@@ -82,6 +87,7 @@ function startLocalGame(): void {
 function startBotGame(level: BotDifficultyLevel): void {
   dom.startOverlay.style.display = "none";
   game.reset();
+  game.firstStarter = randomFirstStarter();
   renderer.drawGrid();
 
   const syncManager = new LocalSyncManager();
@@ -370,6 +376,8 @@ function onOnlineGameReady(): void {
 
   dom.startOverlay.style.display = "none";
   game.reset();
+  const code = transport.getGameCode();
+  if (code !== null) game.firstStarter = firstStarterFromGameCode(code);
   renderer.drawGrid();
 
   const syncManager = new OnlineSyncManager(transport, me);
