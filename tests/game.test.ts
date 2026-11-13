@@ -1,7 +1,11 @@
 // Tests for Game (state machine, buy/place logic, simulation, scoring).
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { Game } from "../src/game.js";
+import {
+  Game,
+  firstStarterFromGameCode,
+  randomFirstStarter,
+} from "../src/game.js";
 import { CONFIG, simGenerationsForPhase } from "../src/config.js";
 import { PATTERNS } from "../src/patterns.js";
 import {
@@ -264,6 +268,34 @@ describe("Game — Place Logic", () => {
     expect(game.getPhaseStarter()).toBe(1);
     game.currentPhaseNumber = 6;
     expect(game.getPhaseStarter()).toBe(2);
+  });
+
+  it("getPhaseStarter follows firstStarter, each player starts three phases", () => {
+    game.firstStarter = 2;
+    const starters = [1, 2, 3, 4, 5, 6].map((phase) => {
+      game.currentPhaseNumber = phase;
+      return game.getPhaseStarter();
+    });
+    expect(starters).toEqual([2, 1, 2, 1, 2, 1]);
+  });
+
+  it("reset() restores the default first starter", () => {
+    game.firstStarter = 2;
+    game.reset();
+    expect(game.firstStarter).toBe(1);
+  });
+
+  it("randomFirstStarter maps the coin flip to both players", () => {
+    expect(randomFirstStarter(() => 0.2)).toBe(1);
+    expect(randomFirstStarter(() => 0.7)).toBe(2);
+  });
+
+  it("firstStarterFromGameCode is deterministic and reaches both players", () => {
+    expect(firstStarterFromGameCode("ABCD")).toBe(firstStarterFromGameCode("ABCD"));
+    // Neighbouring letters differ by one char code → opposite parity.
+    expect(firstStarterFromGameCode("ABCD")).not.toBe(
+      firstStarterFromGameCode("ABCE"),
+    );
   });
 
   it("applyPlacement resolves a placeholder card's patternIndex", () => {
