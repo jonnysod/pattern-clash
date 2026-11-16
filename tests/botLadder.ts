@@ -32,6 +32,7 @@ import { PATTERNS } from "../src/patterns.js";
 import type { Player, ScoreEvent, SyncAction } from "../src/types.js";
 import type { SyncManager } from "../src/syncManager.js";
 import type { BuyPersona } from "../src/botBuy.js";
+import type { BotPolicy } from "../src/botView.js";
 import { TEST_COLS, TEST_ROWS } from "./_helpers.js";
 
 //#region Mirror geometry
@@ -156,9 +157,16 @@ function makeSide(
   game: Game,
   facade: Game,
   seed: number,
+  policyFor?: (
+    player: Player,
+    game: Game,
+    rng: () => number,
+  ) => BotPolicy | undefined,
 ): Side {
   const g = player === 1 ? facade : game;
-  const policy = createBotPolicy(level, g, makeRng(seed));
+  const policy =
+    policyFor?.(player, g, makeRng(seed)) ??
+    createBotPolicy(level, g, makeRng(seed));
   let pending: SyncAction[] = [];
   const sync = {
     start() {},
@@ -187,7 +195,29 @@ export function runLadderGame(
   levelP1: BotDifficultyLevel,
   levelP2: BotDifficultyLevel,
   seed: number,
-  options?: { phases?: number },
+  options?: {
+    phases?: number;
+    // Who places first in phase 1 (default: the Game default, P1).
+    firstStarter?: Player;
+    // Design-tool hooks. policyFor replaces the level's policy for one side
+    // (A/B runs of a single dial); onPlacement sees every applied placement
+    // in real board coordinates.
+    policyFor?: (
+      player: Player,
+      game: Game,
+      rng: () => number,
+    ) => BotPolicy | undefined;
+    onPlacement?: (
+      player: Player,
+      phase: number,
+      patternIndex: number,
+      row: number,
+      col: number,
+    ) => void;
+    // Design-tool hook: the real board right before a place phase begins
+    // (buy done, nothing placed yet). Read-only — must not mutate the game.
+    onPlacePhaseStart?: (game: Game, phase: number) => void;
+  },
 ): LadderGameResult {
   const game = new Game(TEST_ROWS, TEST_COLS);
   if (options?.phases !== undefined) {
@@ -196,10 +226,13 @@ export function runLadderGame(
     // the points, so truncating would measure a different game).
     (game as { totalPhases: number }).totalPhases = options.phases;
   }
+  if (options?.firstStarter !== undefined) {
+    game.firstStarter = options.firstStarter;
+  }
   const facade = makeMirrorFacade(game);
   const sides: [Side, Side] = [
-    makeSide(1, levelP1, game, facade, seed * 2 + 1),
-    makeSide(2, levelP2, game, facade, seed * 2 + 2),
+    makeSide(1, levelP1, game, facade, seed * 2 + 1, options?.policyFor),
+    makeSide(2, levelP2, game, facade, seed * 2 + 2, options?.policyFor),
   ];
   const sideOf = (p: Player): Side => sides[p - 1]!;
   const decisionMs: [number[], number[]] = [[], []];
@@ -230,6 +263,13 @@ export function runLadderGame(
       realCol,
     );
     if (!ok) return false;
+    options?.onPlacement?.(
+      side.player,
+      game.currentPhaseNumber,
+      action.patternIndex,
+      action.row,
+      realCol,
+    );
     // Both sides witness the placement (like ui.ts right after a successful
     // applyPlacement), each in its own frame.
     sideOf(2).controller.recordPlacement(
@@ -278,6 +318,7 @@ export function runLadderGame(
     // --- Place phase (mirrors ui.startPlacePhase/beginTurn/advanceTurn) ---
     sideOf(1).controller.clearPlacements();
     sideOf(2).controller.clearPlacements();
+    options?.onPlacePhaseStart?.(game, phase);
     let active: Player = starter;
     let safety = 0;
     while (!game.isPlacePhaseDone()) {
