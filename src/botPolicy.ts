@@ -12,6 +12,7 @@ import { PATTERNS } from "./patterns.js";
 import { getPatternForPlayer } from "./patternUtils.js";
 import type { BotPolicy, BotView, BuyBundle } from "./botView.js";
 import { peekNetScore } from "./botPeek.js";
+import type { PeekEnv } from "./botPeek.js";
 import { defensiveRowsFor, maxIncomingShips } from "./botThreat.js";
 import {
   BALANCED_PROFILE,
@@ -343,6 +344,43 @@ const SPREAD_MIN_ROWS = 10;
 // gap measured at full value.
 const SHIP_MIN_ROW_SEPARATION = 16;
 
+// Corridor clearing: two ships in the *same* row, one behind the other. On a
+// board where debris blocks every lane a single ship dies in it for nothing,
+// but the wreck opens the lane and a second ship right behind flies through.
+//
+// The solo ranking cannot find this — the lead ship alone is worthless, so it
+// is never placed — hence a dedicated pair peek (see findCorridorLead). The
+// follow-up needs no special evaluation: no simulation runs during a place
+// phase, so with the lead on the board the ordinary peek prices the second
+// ship behind it exactly. It only has to be *offered*, past the separation
+// filter above (whose measurement is about two ships that both reach the
+// wall; here the lead does not).
+//
+// Columns the second ship trails the lead by. Whether the lead's wreck opens
+// the lane depends on the exact collision, and that is sensitive to both the
+// row offset to the obstacle and the gap. Measured with an MWSS pair against
+// one block in the lane (solo 0 at every offset, clean lane 233):
+//
+//   row offset   -2   -1    0    1    2    4    5
+//   gap  8      197  197    0    0    0    0  197
+//   gap 12      185  185    0  185    0  185  185
+//   gap 20      149  149    0  149  149  149  149
+//
+// A close follower scores more when it works, a distant one works more
+// often — hence one of each. Blinkers clear in about a quarter of the
+// offsets, beehives almost never; the peek decides case by case.
+const CORRIDOR_GAPS = [12, 20];
+// Row grid the pair peek scans. Fine, because of that offset sensitivity:
+// a 4-row grid stepped right over the offsets that work.
+const CORRIDOR_ROW_STEP = 2;
+// Lead/follower pattern combinations peeked per decision — a cost cap for
+// hands that mix several ship types.
+const CORRIDOR_MAX_COMBOS = 2;
+
+function isOrthogonalShipIndex(patternIndex: number): boolean {
+  return PATTERNS[patternIndex]?.movement.kind === "orthogonal";
+}
+
 // Small seeded PRNG (mulberry32) used to pick among placements the ranker
 // considers exactly equivalent.
 //
@@ -375,6 +413,9 @@ export class SimRankingBotPolicy implements BotPolicy {
   // lower difficulty levels can be built from the same policy (see
   // botDifficulty.ts). It never touches the buy.
   private epsilon: number;
+  // Corridor clearing (see CORRIDOR_GAPS). On by default; switched off for
+  // difficulty levels whose horizon cannot see a ship arrive anyway.
+  private corridorPairs: boolean;
 
   // Drawn once per game and then fixed: a persona is only a personality if it
   // is coherent for a whole match. Redrawing per phase would read as noise.
@@ -393,6 +434,7 @@ export class SimRankingBotPolicy implements BotPolicy {
       leadDefenceThreshold?: number;
       profile?: BuyProfile;
       epsilon?: number;
+      corridorPairs?: boolean;
     },
   ) {
     this.game = game;
@@ -401,6 +443,7 @@ export class SimRankingBotPolicy implements BotPolicy {
     this.shortlistSize = options?.shortlistSize ?? SHORTLIST_SIZE;
     this.rng = options?.rng ?? mulberry32(DEFAULT_RNG_SEED);
     this.epsilon = options?.epsilon ?? 0;
+    this.corridorPairs = options?.corridorPairs ?? true;
     this.persona = {
       profile:
         options?.profile ??
@@ -565,6 +608,35 @@ export class SimRankingBotPolicy implements BotPolicy {
       }
     }
 
+    // Second half of a corridor pair: the spot behind a ship we already
+    // launched. Admitted only when it *strictly* beats every regular
+    // candidate on net — in a tie the separation rule has to keep winning,
+    // because net cannot see two debris fields annihilating when the phase
+    // is too short for both ships to land.
+    if (entries.length > 0) {
+      const regularBest = Math.max(...entries.map((e) => e.key[0]!));
+      for (const card of playableHand) {
+        const basePattern = PATTERNS[card.patternIndex];
+        if (!basePattern) continue;
+        const pattern = getPatternForPlayer(basePattern, 2);
+        for (const { row, col } of this.corridorFollowUps(card, pattern, view)) {
+          const net = peekNetScore(view.grid, pattern, row, col, peekEnv);
+          if (net <= regularBest) continue;
+          entries.push({
+            key: [net, 1, 1, -Math.abs(row - midRow)],
+            cardId: card.id,
+            row,
+            col,
+          });
+        }
+      }
+    }
+
+    if (this.corridorPairs) {
+      const lead = this.findCorridorLead(playableHand, entries, view, peekEnv);
+      if (lead) return lead;
+    }
+
     if (entries.length > 0) {
       // Stable sort, best key first: equal keys keep their loop order, so
       // with epsilon 0 the group draw below picks from exactly the same set,
@@ -655,6 +727,154 @@ export class SimRankingBotPolicy implements BotPolicy {
       );
     }
     return this.generateDefensiveCandidates(pattern, view);
+  }
+
+  // Spots right behind a ship we already launched this phase, same row —
+  // the second half of a corridor pair. The caller peeks them with both ships
+  // on the board and admits only the ones that beat every regular candidate.
+  private corridorFollowUps(
+    card: Card,
+    pattern: Pattern,
+    view: BotView,
+  ): { row: number; col: number }[] {
+    if (!this.corridorPairs || !isOrthogonalShipIndex(card.patternIndex)) {
+      return [];
+    }
+    const spots: { row: number; col: number }[] = [];
+    for (const placed of view.ownPlacements) {
+      if (!isOrthogonalShipIndex(placed.patternIndex)) continue;
+      for (const gap of CORRIDOR_GAPS) {
+        const col = placed.col + gap;
+        if (
+          this.game.zones.isValidPatternPlacement(pattern, placed.row, col, 2)
+        ) {
+          spots.push({ row: placed.row, col });
+        }
+      }
+    }
+    return spots;
+  }
+
+  // Pair peek: is there a row where a lead ship plus a second one behind it
+  // is worth more than the two ships could be worth apart? Returns the lead's
+  // placement if so, null otherwise.
+  //
+  // "Apart" is the sum of each ship's best solo gain over the untouched
+  // board — an optimistic bound, since the second ship would have to find a
+  // second lane as good as the first. That bias is the point: wherever a free
+  // lane exists the ships take it, and the corridor is only opened when
+  // sacrificing one clearly beats that.
+  //
+  // Only runs when a ship is the best move anyway; a defensive card that
+  // ranks first is played first and the pair is reconsidered next turn.
+  private findCorridorLead(
+    playableHand: Card[],
+    entries: { key: number[]; cardId: string }[],
+    view: BotView,
+    peekEnv: PeekEnv,
+  ): { cardId: string; row: number; col: number } | null {
+    const ships = playableHand.filter((c) =>
+      isOrthogonalShipIndex(c.patternIndex),
+    );
+    if (ships.length < 2) return null;
+
+    const bestNet = new Map<string, number>();
+    let topNet = -Infinity;
+    for (const entry of entries) {
+      const net = entry.key[0]!;
+      if (net > topNet) topNet = net;
+      if (net > (bestNet.get(entry.cardId) ?? -Infinity)) {
+        bestNet.set(entry.cardId, net);
+      }
+    }
+    if (!ships.some((c) => bestNet.get(c.id) === topNet)) return null;
+
+    // One representative card per ship type, then ordered pairs of them —
+    // or the same type twice when the hand holds a second copy.
+    const byType = new Map<number, Card[]>();
+    for (const card of ships) {
+      const list = byType.get(card.patternIndex) ?? [];
+      list.push(card);
+      byType.set(card.patternIndex, list);
+    }
+    const combos: [Card, Card][] = [];
+    for (const [leadType, leadCards] of byType) {
+      for (const [followType, followCards] of byType) {
+        const follower = leadType === followType ? leadCards[1] : followCards[0];
+        if (follower) combos.push([leadCards[0]!, follower]);
+      }
+    }
+
+    const zones = this.game.zones;
+    const front = zones.rightStart;
+    const empty: Pattern = { ...PATTERNS[0]!, cells: [] };
+    const baseNet = peekNetScore(view.grid, empty, 0, 0, peekEnv);
+
+    let best: { cardId: string; row: number; col: number } | null = null;
+    let bestPairNet = -Infinity;
+
+    for (const [lead, follower] of combos.slice(0, CORRIDOR_MAX_COMBOS)) {
+      const leadPattern = getPatternForPlayer(PATTERNS[lead.patternIndex]!, 2);
+      const followPattern = getPatternForPlayer(
+        PATTERNS[follower.patternIndex]!,
+        2,
+      );
+
+      // Pass 1 — every scanned row's solo value. This also widens the solo
+      // estimate beyond the heuristic's shortlist, so a free lane it did not
+      // offer still counts against the pair.
+      let leadSolo = bestNet.get(lead.id) ?? -Infinity;
+      const soloByRow: { row: number; net: number }[] = [];
+      for (let row = 0; row < this.game.rows; row += CORRIDOR_ROW_STEP) {
+        if (!zones.isValidPatternPlacement(leadPattern, row, front, 2)) continue;
+        const net = peekNetScore(view.grid, leadPattern, row, front, peekEnv);
+        soloByRow.push({ row, net });
+        leadSolo = Math.max(leadSolo, net);
+      }
+
+      // Pass 2 — pair peeks, only in rows that are actually blocked: a lane
+      // that already carries a ship gains nothing from a second one behind it
+      // (the two wrecks annihilate), and skipping those keeps the cost down
+      // on open boards.
+      const blockedBelow = baseNet + Math.max(0, leadSolo - baseNet) / 2;
+      const pairs: { net: number; row: number }[] = [];
+      for (const { row, net } of soloByRow) {
+        if (net > blockedBelow) continue;
+        for (const gap of CORRIDOR_GAPS) {
+          if (
+            !zones.isValidPatternPlacement(followPattern, row, front + gap, 2)
+          ) {
+            continue;
+          }
+          const both: Pattern = {
+            ...leadPattern,
+            cells: [
+              ...leadPattern.cells,
+              ...followPattern.cells.map(
+                ([r, c]) => [r, c + gap] as [number, number],
+              ),
+            ],
+          };
+          pairs.push({
+            net: peekNetScore(view.grid, both, row, front, peekEnv),
+            row,
+          });
+        }
+      }
+
+      const followSolo =
+        follower.patternIndex === lead.patternIndex
+          ? leadSolo
+          : (bestNet.get(follower.id) ?? leadSolo);
+      const apart = leadSolo - baseNet + (followSolo - baseNet);
+      for (const pair of pairs) {
+        if (pair.net - baseNet > apart && pair.net > bestPairNet) {
+          bestPairNet = pair.net;
+          best = { cardId: lead.id, row: pair.row, col: front };
+        }
+      }
+    }
+    return best;
   }
 
   // Rows of our own zone that already hold something — our earlier placements

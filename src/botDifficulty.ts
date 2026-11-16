@@ -73,6 +73,9 @@ export function createBotPolicy(
       return new SimRankingBotPolicy(game, {
         horizon: ADVANCED_HORIZON,
         epsilon: ADVANCED_EPSILON,
+        // A 60-generation peek never sees a ship arrive, so the pair peek
+        // could not find a corridor — it would only cost time.
+        corridorPairs: false,
         ...rngOption,
       });
     case 4:
