@@ -281,10 +281,16 @@ describe("SimRankingBotPolicy — regression full game", () => {
   // quality, so it pins a tiny horizon — the production default
   // (game.simGenerations = 150) would run for minutes synchronously and blow
   // the timeout, since Vitest cannot interrupt a synchronous loop.
+  // Corridor pairs are off for the same reason: at this horizon no ship
+  // scores, so every row reads as blocked and the pair peek runs in all of
+  // them (~8x slower). Corridor clearing is covered in botCorridor.test.ts.
   it("reaches ended state through BotController without hanging", { timeout: 30000 }, () => {
     const game = makeGame();
     const syncManager = new LocalSyncManager();
-    const policy = new SimRankingBotPolicy(game, { horizon: 15 });
+    const policy = new SimRankingBotPolicy(game, {
+      horizon: 15,
+      corridorPairs: false,
+    });
     const controller = new BotController(game, syncManager, policy);
 
     for (let phase = 1; phase <= game.totalPhases; phase++) {
