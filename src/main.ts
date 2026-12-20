@@ -17,6 +17,8 @@ import { Renderer } from "./rendering.js";
 import { UIController } from "./ui.js";
 import { BotController } from "./botController.js";
 import { createBotPolicy } from "./botDifficulty.js";
+import { BUY_PROFILES } from "./botBuy.js";
+import type { BuyProfile } from "./botBuy.js";
 import type { BotDifficultyLevel } from "./botDifficulty.js";
 import { LocalSyncManager, OnlineSyncManager } from "./syncManager.js";
 import { FirebaseTransport } from "./firebaseTransport.js";
@@ -84,6 +86,14 @@ function startLocalGame(): void {
   };
 }
 
+// Playtest switch: `?persona=defender` (or aggressor/balanced) pins the bot's
+// buying persona for levels 3-4. Never shown in the UI — the persona stays a
+// hidden trait in normal play, and an unknown name falls back to the draw.
+function playtestProfile(): BuyProfile | undefined {
+  const name = new URLSearchParams(window.location.search).get("persona");
+  return BUY_PROFILES.find((p) => p.name === name);
+}
+
 function startBotGame(level: BotDifficultyLevel): void {
   dom.startOverlay.style.display = "none";
   game.reset();
@@ -93,7 +103,12 @@ function startBotGame(level: BotDifficultyLevel): void {
   const syncManager = new LocalSyncManager();
   // Real entropy only here: the policies default to a fixed seed so the test
   // suite stays deterministic (see mulberry32 in botPolicy.ts).
-  const policy = createBotPolicy(level, game, Math.random);
+  const policy = createBotPolicy(
+    level,
+    game,
+    Math.random,
+    playtestProfile(),
+  );
   const botController = new BotController(game, syncManager, policy);
 
   uiController = new UIController(

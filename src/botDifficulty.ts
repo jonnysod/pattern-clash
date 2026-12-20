@@ -13,6 +13,7 @@
 
 import type { Game } from "./game.js";
 import type { BotPolicy } from "./botView.js";
+import type { BuyProfile } from "./botBuy.js";
 import {
   DummyBotPolicy,
   RuleBasedBotPolicy,
@@ -62,8 +63,11 @@ export function createBotPolicy(
   level: BotDifficultyLevel,
   game: Game,
   rng?: () => number,
+  // Pins the buying persona instead of drawing it. Playtest switch only —
+  // the persona stays hidden in normal play (see BuyProfile).
+  profile?: BuyProfile,
 ): BotPolicy {
-  const rngOption = rng ? { rng } : {};
+  const rngOption = { ...(rng ? { rng } : {}), ...(profile ? { profile } : {}) };
   switch (level) {
     case 1:
       return new DummyBotPolicy(game);
